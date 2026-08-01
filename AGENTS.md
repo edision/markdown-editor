@@ -51,3 +51,17 @@ Makefile 提供等价目标（`make dev`、`make smoke`、`make clean` 等）。
 
 - 渲染进程启用 `contextIsolation` 与 `sandbox`，禁用 `nodeIntegration`；文件系统能力只能通过 preload 白名单 API 访问。
 - 预览默认转义原始 HTML，防止脚本执行；所有内容仅在本机处理，不得引入外部数据上报。
+
+## Agent skills
+
+### Issue tracker
+
+Issues 和 PRD 存放在 GitHub Issues，所有操作通过 `gh` CLI 完成。参见 `docs/agents/issue-tracker.md`。
+
+### Triage labels
+
+使用默认五标签词汇表：`needs-triage`、`needs-info`、`ready-for-agent`、`ready-for-human`、`wontfix`。参见 `docs/agents/triage-labels.md`。
+
+### Domain docs
+
+单上下文布局：根目录一个 `CONTEXT.md` + `docs/adr/`。参见 `docs/agents/domain.md`。
