@@ -38,8 +38,3 @@ export const editorState = {
   renderTimer: 0,
   autosaveTimer: 0
 }
-
-// 可注入的跨模块回调（由 useEditor 初始化时注册，避免循环依赖）
-export const hooks = {
-  onEditorChange: null
-}

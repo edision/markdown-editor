@@ -1,6 +1,8 @@
 import { nextTick } from 'vue'
-import { store, dom, hooks } from '../store'
-import { escapeRegExp, pushHistory, syncEditorScrollToPreview } from '../utils'
+import { store, dom } from '../store'
+import { pushHistory, syncEditorScrollToPreview } from '../utils'
+import { edit } from '../modules/editorTransform'
+import { readState, writeState, syncEditor } from './editorAdapter'
 
 function updateSearchInfo() {
   const q = store.search.query
@@ -140,31 +142,38 @@ function closeSearch() {
 function replaceCurrent() {
   const q = store.search.query
   const r = store.search.replaceText
-  const ta = dom.editor
-  if (!q || !ta) return
-  const selected = ta.value.slice(ta.selectionStart, ta.selectionEnd)
-  const match = store.search.caseSensitive
-    ? selected === q
-    : selected.toLowerCase() === q.toLowerCase()
-  if (!match) {
+  if (!q) return
+  const state = readState()
+  if (!state) return
+  const result = edit(state, 'replace-next', {
+    query: q,
+    replaceText: r,
+    caseSensitive: store.search.caseSensitive
+  })
+  if (!result.changed) {
     findInEditor(1)
     return
   }
   pushHistory(true)
-  ta.setRangeText(r, ta.selectionStart, ta.selectionEnd, 'select')
-  if (hooks.onEditorChange) hooks.onEditorChange()
+  writeState(result)
+  syncEditor()
   findInEditor(1)
 }
 
 function replaceAll() {
   const q = store.search.query
   const r = store.search.replaceText
-  const ta = dom.editor
-  if (!q || !ta) return
+  if (!q) return
+  const state = readState()
+  if (!state) return
+  const result = edit(state, 'replace-all', {
+    query: q,
+    replaceText: r,
+    caseSensitive: store.search.caseSensitive
+  })
   pushHistory(true)
-  const re = new RegExp(escapeRegExp(q), store.search.caseSensitive ? 'g' : 'gi')
-  ta.value = ta.value.replace(re, r)
-  if (hooks.onEditorChange) hooks.onEditorChange()
+  writeState(result)
+  syncEditor()
   store.search.info = '已全部替换'
 }
 

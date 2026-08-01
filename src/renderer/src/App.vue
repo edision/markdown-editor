@@ -50,7 +50,7 @@ import {
   sampleDoc,
   syncUnsaved
 } from './composables/useDocuments'
-import { execCommand, initEditor, undo, redo, toggleSidebar } from './composables/useEditor'
+import { execCommand, undo, redo, toggleSidebar } from './composables/useEditor'
 import { applyTheme, cycleTheme } from './composables/useTheme'
 import {
   openWithPicker,
@@ -182,8 +182,6 @@ onMounted(() => {
   dom.previewPane = document.getElementById('preview-pane')
   dom.sidebar = document.getElementById('sidebar')
   dom.fileInput = fileInputEl.value
-  initEditor()
-
   const restored = restoreSession()
   if (!restored) {
     const doc = addDoc('欢迎使用.md', sampleDoc(), null)

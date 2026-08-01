@@ -1,4 +1,4 @@
-import { store, dom, editorState, hooks } from '../store'
+import { store, dom, editorState } from '../store'
 import { snapshot } from '../utils'
 import { openSearch } from './useSearch'
 import { saveSession } from './useDocuments'
@@ -78,10 +78,6 @@ function toggleSidebar() {
   saveSession()
 }
 
-function initEditor() {
-  hooks.onEditorChange = syncEditor
-}
-
 export {
   syncEditor,
   undo,
@@ -89,6 +85,5 @@ export {
   execCommand,
   handleKeydown,
   insertBase64Image,
-  toggleSidebar,
-  initEditor
+  toggleSidebar
 }
