@@ -20,6 +20,7 @@ src/
 
 ## 构建、测试与开发命令
 
+- Node 环境由 fnm 管理（`fnm env --use-on-cd` 初始化当前 shell，默认版本 v22）。请始终使用 fnm 提供的 Node，不要使用便携版 Node 或自行修改系统 PATH 中的 Node。
 - `pnpm install` — 安装依赖（需要 Node.js 20+、pnpm 10+）
 - `pnpm dev` — 开发模式：渲染进程热更新并启动 Electron 窗口
 - `pnpm build` — 构建 main / preload / renderer 到 `out/`
