@@ -42,6 +42,10 @@ function assertState(state) {
   if (!ok) throw new TypeError('非法编辑器状态')
 }
 
+function lineStartOf(text, pos) {
+  return text.lastIndexOf('\n', pos - 1) + 1
+}
+
 function result(text, start, end, changed) {
   const len = text.length
   const s = Math.max(0, Math.min(start, len))
@@ -85,13 +89,13 @@ function wrapSelection(state, before, after, placeholder) {
 
 function lineBounds(state) {
   const { text, start, end } = state
-  const lineStart = text.lastIndexOf('\n', start - 1) + 1
+  const lineStart = lineStartOf(text, start)
   let lineEnd = text.indexOf('\n', end)
   if (lineEnd === -1) lineEnd = text.length
   return { lineStart, lineEnd }
 }
 
-function linePrefix(state, prefix, toggle) {
+function linePrefix(state, prefix) {
   const { text } = state
   const { lineStart, lineEnd } = lineBounds(state)
   const lines = text.slice(lineStart, lineEnd).split('\n')
@@ -102,7 +106,7 @@ function linePrefix(state, prefix, toggle) {
     if (isOrdered) return /^\d{1,9}[.)]\s/.test(t)
     return t.startsWith(prefix.trim())
   }
-  if (toggle !== false && lines.every(hasPrefix)) {
+  if (lines.every(hasPrefix)) {
     const stripped = lines.map((line) => {
       if (!line.trim()) return line
       if (isOrdered) return line.replace(/^\s*\d{1,9}[.)]\s/, '')
@@ -126,7 +130,7 @@ function setHeading(state, level) {
 
 function insertBlock(state, before, after) {
   const { text, start, end } = state
-  const lineStart = text.lastIndexOf('\n', start - 1) + 1
+  const lineStart = lineStartOf(text, start)
   const indent = text.slice(lineStart, start).match(/^\s*/)[0]
   const insert = '\n' + indent + before + after
   const caret = start + 1 + indent.length + before.length
@@ -135,7 +139,7 @@ function insertBlock(state, before, after) {
 
 function insertTable(state) {
   const { text, start } = state
-  const lineStart = text.lastIndexOf('\n', start - 1) + 1
+  const lineStart = lineStartOf(text, start)
   const indent = text.slice(lineStart, start).match(/^\s*/)[0]
   const insert = (start > 0 && text[start - 1] !== '\n' ? '\n' : '') + indent + TABLE_TEMPLATE
   return replaceRange(state, start, start, insert, 'end', start, start)
@@ -171,12 +175,8 @@ function link(state, params) {
   return wrapSelection(state, '[', '](' + params.url + ')', '链接文字')
 }
 
-function insertImage(state, params) {
-  return insert(state, '![' + (params.alt || '图片') + '](' + params.src + ')')
-}
-
-function insertLinkedImage(state, params) {
-  return insert(state, '![' + params.alt + '](' + params.url + ')')
+function insertImageAt(state, alt, src) {
+  return insert(state, '![' + (alt || '图片') + '](' + src + ')')
 }
 
 function replaceNext(state, params) {
@@ -209,16 +209,16 @@ const COMMANDS = {
   italic: (state) => wrapSelection(state, '*', '*', '斜体文本'),
   strike: (state) => wrapSelection(state, '~~', '~~', '删除线文本'),
   'inline-code': (state) => wrapSelection(state, '`', '`', 'code'),
-  quote: (state) => linePrefix(state, '> ', true),
-  ul: (state) => linePrefix(state, '- ', true),
-  ol: (state) => linePrefix(state, '1. ', true),
-  task: (state) => linePrefix(state, '- [ ] ', true),
+  quote: (state) => linePrefix(state, '> '),
+  ul: (state) => linePrefix(state, '- '),
+  ol: (state) => linePrefix(state, '1. '),
+  task: (state) => linePrefix(state, '- [ ] '),
   table: insertTable,
   hr: insertHr,
   'code-block': codeBlock,
   link: link,
-  image: insertLinkedImage,
-  'insert-image': insertImage,
+  image: (state, params) => insertImageAt(state, params.alt, params.url),
+  'insert-image': (state, params) => insertImageAt(state, params.alt, params.src),
   'replace-next': replaceNext,
   'replace-all': replaceAll
 }
@@ -255,7 +255,7 @@ function charInput(state, ch) {
 
 function enter(state) {
   const { text, start, end } = state
-  const lineStart = text.lastIndexOf('\n', start - 1) + 1
+  const lineStart = lineStartOf(text, start)
   const line = text.slice(lineStart, start)
   const m = line.match(/^(\s*)([-*+]\s+|>\s*|\d{1,9}[.)]\s+)(.*)$/)
   if (!m) return result(text, start, end, false)
@@ -289,7 +289,7 @@ function tab(state, shift) {
 
   if (!multiLine) {
     if (shift) {
-      const lineStart = text.lastIndexOf('\n', start - 1) + 1
+      const lineStart = lineStartOf(text, start)
       const before = text.slice(lineStart, start)
       const removed = before.replace(/^( {1,2}|\t)/, '')
       return replaceRange(state, lineStart, start, removed, 'end', start, start)
@@ -297,7 +297,7 @@ function tab(state, shift) {
     return replaceRange(state, start, end, '  ', 'end', start, end)
   }
 
-  const lineStart = text.lastIndexOf('\n', start - 1) + 1
+  const lineStart = lineStartOf(text, start)
   let lineEnd = text.indexOf('\n', end)
   if (lineEnd === -1) lineEnd = text.length
   const lines = text.slice(lineStart, lineEnd).split('\n')
@@ -347,8 +347,8 @@ export function editKey(state, keyEvent) {
 
   if (mod && !alt && shift) {
     switch (String(key).toLowerCase()) {
-      case 'u': return linePrefix(state, '- ', true)
-      case 'o': return linePrefix(state, '1. ', true)
+      case 'u': return linePrefix(state, '- ')
+      case 'o': return linePrefix(state, '1. ')
       default: break
     }
   }
@@ -359,7 +359,7 @@ export function editKey(state, keyEvent) {
       case 'i': return wrapSelection(state, '*', '*', '斜体文本')
       case 'u': return wrapSelection(state, '~~', '~~', '删除线文本')
       case '`': return wrapSelection(state, '`', '`', 'code')
-      case '.': return linePrefix(state, '> ', true)
+      case '.': return linePrefix(state, '> ')
       default: break
     }
   }
