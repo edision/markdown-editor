@@ -1,47 +1,12 @@
 import { store, dom, editorState, hooks } from '../store'
-import { scheduleRender } from './usePreview'
-import { scheduleAutosave, syncUnsaved, saveSession } from './useDocuments'
-import { openSearch, replaceCurrent, replaceAll } from './useSearch'
-import { showPrompt } from './usePrompt'
-import {
-  escapeRegExp,
-  pushHistory,
-  snapshot,
-  updateStats,
-  syncEditorScrollToPreview
-} from '../utils'
+import { escapeRegExp, pushHistory, snapshot } from '../utils'
+import { openSearch } from './useSearch'
+import { saveSession } from './useDocuments'
+import { runCommand, syncEditor, insertBase64Image } from './editorAdapter'
 
 const PAIRS = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'", '`': '`' }
 
-function syncEditor() {
-  const doc = store.docs.find((d) => d.id === store.activeId)
-  if (doc) {
-    doc.content = dom.editor.value
-    doc.unsaved = true
-  }
-  scheduleRender()
-  scheduleAutosave()
-  updateStats()
-  syncUnsaved()
-}
-
-function applySnapshot(s) {
-  dom.editor.value = s.text
-  dom.editor.setSelectionRange(s.start, s.end)
-  syncEditor()
-}
-
-function undo() {
-  if (!editorState.history.undo.length) return
-  editorState.history.redo.push(snapshot())
-  applySnapshot(editorState.history.undo.pop())
-}
-
-function redo() {
-  if (!editorState.history.redo.length) return
-  editorState.history.undo.push(snapshot())
-  applySnapshot(editorState.history.redo.pop())
-}
+// ---------------- 键盘输入（保留至下一提交接入核心） ----------------
 
 function wrapSelection(before, after, placeholder) {
   const ta = dom.editor
@@ -149,96 +114,6 @@ function insertTable() {
   ta.setRangeText(insert, start, start, 'end')
   syncEditor()
   ta.focus()
-}
-
-async function execCommand(cmd) {
-  const ta = dom.editor
-  if (cmd !== 'undo' && cmd !== 'redo') pushHistory(true)
-  switch (cmd) {
-    case 'h1': setHeading(1); break
-    case 'h2': setHeading(2); break
-    case 'h3': setHeading(3); break
-    case 'bold': wrapSelection('**', '**', '加粗文本'); break
-    case 'italic': wrapSelection('*', '*', '斜体文本'); break
-    case 'strike': wrapSelection('~~', '~~', '删除线文本'); break
-    case 'inline-code': wrapSelection('`', '`', 'code'); break
-    case 'quote': linePrefix('> ', true); break
-    case 'ul': linePrefix('- ', true); break
-    case 'ol': linePrefix('1. ', true); break
-    case 'task': linePrefix('- [ ] ', true); break
-    case 'code-block': {
-      const lang = await showPrompt({
-        title: '插入代码块',
-        message: '代码语言（可选，如 js/python/html）：',
-        placeholder: 'js'
-      })
-      if (lang === null) return
-      const start = ta.selectionStart
-      const end = ta.selectionEnd
-      const selected = ta.value.slice(start, end)
-      if (selected) {
-        ta.setRangeText('```' + lang + '\n' + selected + '\n```', start, end, 'end')
-        syncEditor()
-        ta.focus()
-      } else {
-        insertBlock('```' + lang + '\n', '\n```')
-      }
-      break
-    }
-    case 'link': {
-      const url = await showPrompt({
-        title: '插入链接',
-        message: '链接地址：',
-        defaultValue: 'https://'
-      })
-      if (url === null) return
-      const start = ta.selectionStart
-      const end = ta.selectionEnd
-      const selected = ta.value.slice(start, end)
-      if (selected) {
-        ta.setRangeText('[' + selected + '](' + url + ')', start, end, 'end')
-        syncEditor()
-        ta.focus()
-      } else {
-        wrapSelection('[', '](' + url + ')', '链接文字')
-      }
-      break
-    }
-    case 'image': {
-      const url = await showPrompt({
-        title: '插入图片',
-        message: '图片地址：',
-        defaultValue: 'https://'
-      })
-      if (url === null) return
-      const alt = await showPrompt({ title: '插入图片', message: '图片描述：', defaultValue: '图片' })
-      if (alt === null) return
-      const start = ta.selectionStart
-      ta.setRangeText('![' + alt + '](' + url + ')', start, start, 'end')
-      syncEditor()
-      ta.focus()
-      break
-    }
-    case 'table': insertTable(); break
-    case 'hr': {
-      const start = ta.selectionStart
-      const value = ta.value
-      const insert = (start > 0 && value[start - 1] !== '\n' ? '\n\n' : '') + '---\n\n'
-      ta.setRangeText(insert, start, start, 'end')
-      syncEditor()
-      ta.focus()
-      break
-    }
-    case 'undo': undo(); break
-    case 'redo': redo(); break
-    case 'search': openSearch(); break
-    default: break
-  }
-}
-
-// ---------------- 输入辅助 ----------------
-function isWordChar(c) {
-  return !!c && /[\w\u4e00-\u9fff]/.test(c)
 }
 
 function handleCharInput(ch, e) {
@@ -383,15 +258,6 @@ function handleBackspace(e) {
   }
 }
 
-function insertBase64Image(name, dataUrl) {
-  const ta = dom.editor
-  const start = ta.selectionStart
-  const insert = '![' + (name || '图片') + '](' + dataUrl + ')'
-  ta.setRangeText(insert, start, start, 'end')
-  syncEditor()
-  ta.focus()
-}
-
 function handleKeydown(e) {
   const k = e.key
   const mod = e.ctrlKey || e.metaKey
@@ -434,6 +300,37 @@ function cycleMode() {
   saveSession()
 }
 
+// ---------------- 撤销 / 重做 ----------------
+
+function applySnapshot(s) {
+  dom.editor.value = s.text
+  dom.editor.setSelectionRange(s.start, s.end)
+  syncEditor()
+}
+
+function undo() {
+  if (!editorState.history.undo.length) return
+  editorState.history.redo.push(snapshot())
+  applySnapshot(editorState.history.undo.pop())
+}
+
+function redo() {
+  if (!editorState.history.redo.length) return
+  editorState.history.undo.push(snapshot())
+  applySnapshot(editorState.history.redo.pop())
+}
+
+// ---------------- 命令入口 ----------------
+
+function execCommand(cmd) {
+  switch (cmd) {
+    case 'search': openSearch(); return
+    case 'undo': undo(); return
+    case 'redo': redo(); return
+    default: runCommand(cmd)
+  }
+}
+
 function toggleSidebar() {
   store.sidebar = !store.sidebar
   saveSession()
@@ -449,10 +346,6 @@ export {
   redo,
   execCommand,
   handleKeydown,
-  handleCharInput,
-  handleEnter,
-  handleTab,
-  handleBackspace,
   insertBase64Image,
   toggleSidebar,
   initEditor
