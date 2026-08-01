@@ -24,6 +24,7 @@ src/
 - `pnpm install` — 安装依赖（需要 Node.js 20+、pnpm 10+）
 - `pnpm dev` — 开发模式：渲染进程热更新并启动 Electron 窗口
 - `pnpm build` — 构建 main / preload / renderer 到 `out/`
+- `pnpm test` — 运行 vitest 单元测试
 - `pnpm start` — 预览构建产物
 - `pnpm smoke` — 构建后运行自动化冒烟测试并自动退出
 - `pnpm build:win` / `pnpm build:dir` — 打包 NSIS 安装包 / 生成免安装目录
@@ -40,8 +41,9 @@ Makefile 提供等价目标（`make dev`、`make smoke`、`make clean` 等）。
 
 ## 测试指南
 
-- 项目暂无单元测试框架，唯一自动化检查是冒烟测试：`pnpm smoke`（以 `MDSTUDIO_SMOKE=1` 启动应用并自动退出）。
-- 提交前至少运行一次 `pnpm smoke`；涉及打包配置的改动需运行 `pnpm build:dir` 验证。
+- 单元测试使用 vitest：`pnpm test`（测试文件与被测模块同目录，命名 `*.test.js`，如 `modules/editorTransform.test.js`）。
+- 冒烟测试：`pnpm smoke`（以 `MDSTUDIO_SMOKE=1` 启动应用并自动退出）。
+- 提交前至少运行一次 `pnpm test` 与 `pnpm smoke`；涉及打包配置的改动需运行 `pnpm build:dir` 验证。
 
 ## 提交与 Pull Request 指南
 
