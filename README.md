@@ -47,6 +47,8 @@ pnpm dev
 
 ## 项目结构
 
+每个源码子目录均提供 `README.md`，面向 AI Agent 与贡献者，说明模块职责、数据流与维护约定。
+
 ```
 仓库根目录（E:\Dev\markdown-editor\src）
 ├── src/
