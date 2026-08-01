@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { edit } from './editorTransform.js'
+import { edit, editKey } from './editorTransform.js'
 
 const s = (text, start, end = start) => ({ text, start, end })
 
@@ -162,5 +162,143 @@ describe('edit 命令通道：契约与不变式', () => {
     edit(input, 'bold')
     edit(input, 'h1')
     expect(input).toEqual(s('ab', 0, 1))
+  })
+})
+
+describe('editKey 键盘通道：字符输入', () => {
+  it('输入开括号自动配对，光标落在中间', () => {
+    expect(editKey(s('ab', 1), { key: '(' })).toEqual({
+      text: 'a()b',
+      start: 2,
+      end: 2,
+      changed: true
+    })
+  })
+
+  it('有选区时包裹并选中包裹内容', () => {
+    const r = editKey(s('ab', 0, 1), { key: '(' })
+    expect(r.text).toBe('(a)b')
+    expect(r.start).toBe(1)
+    expect(r.end).toBe(2)
+  })
+
+  it('跳过已配对的闭合符，仅移动光标', () => {
+    expect(editKey(s('()', 1), { key: ')' }).start).toBe(2)
+    expect(editKey(s('()', 1), { key: ')' }).text).toBe('()')
+  })
+
+  it('反斜杠转义后的闭合符不跳过，交由浏览器输入', () => {
+    const r = editKey(s('\\)b', 1), { key: ')' })
+    expect(r.changed).toBe(false)
+    expect(r.text).toBe('\\)b')
+  })
+
+  it('选区时反引号与星号直接包裹', () => {
+    expect(editKey(s('ab', 0, 1), { key: '`' }).text).toBe('`a`b')
+    expect(editKey(s('ab', 0, 1), { key: '*' }).text).toBe('*a*b')
+  })
+
+  it('光标位于星号前时插入四个星号（加原有星号共五个）并停在中间', () => {
+    const r = editKey(s('a*b', 1), { key: '*' })
+    expect(r.text).toBe('a*****b')
+    expect(r.start).toBe(3)
+  })
+})
+
+describe('editKey 键盘通道：Enter 续行', () => {
+  it('无序列表项延续', () => {
+    const r = editKey(s('- 项', 3), { key: 'Enter' })
+    expect(r.text).toBe('- 项\n- ')
+    expect(r.start).toBe(6)
+  })
+
+  it('任务项延续并重置为未勾选', () => {
+    const r = editKey(s('- [x] 任务', 8), { key: 'Enter' })
+    expect(r.text).toBe('- [x] 任务\n- [ ] ')
+    expect(r.start).toBe(15)
+  })
+
+  it('空列表项回车退出列表', () => {
+    const r = editKey(s('- ', 2), { key: 'Enter' })
+    expect(r.text).toBe('- \n')
+    expect(r.start).toBe(3)
+  })
+
+  it('引用行延续', () => {
+    expect(editKey(s('> 引用', 4), { key: 'Enter' }).text).toBe('> 引用\n> ')
+  })
+
+  it('普通段落回车交给浏览器默认行为', () => {
+    const r = editKey(s('abc', 3), { key: 'Enter' })
+    expect(r.changed).toBe(false)
+  })
+})
+
+describe('editKey 键盘通道：Tab 与 Backspace', () => {
+  it('单行缩进插入两个空格', () => {
+    expect(editKey(s('ab', 1), { key: 'Tab' })).toEqual({
+      text: 'a  b',
+      start: 3,
+      end: 3,
+      changed: true
+    })
+  })
+
+  it('有选区时缩进替换选区', () => {
+    expect(editKey(s('ab', 0, 1), { key: 'Tab' }).text).toBe('  b')
+  })
+
+  it('Shift+Tab 反缩进两个空格', () => {
+    expect(editKey(s('  ab', 2), { key: 'Tab', shift: true })).toEqual({
+      text: 'ab',
+      start: 0,
+      end: 0,
+      changed: true
+    })
+  })
+
+  it('多行缩进与反缩进', () => {
+    expect(editKey(s('a\nb', 0, 3), { key: 'Tab' }).text).toBe('  a\n  b')
+    expect(editKey(s('  a\n  b', 0, 7), { key: 'Tab', shift: true }).text).toBe('a\nb')
+  })
+
+  it('Backspace 删除配对符号', () => {
+    expect(editKey(s('()', 1), { key: 'Backspace' })).toEqual({
+      text: '',
+      start: 0,
+      end: 0,
+      changed: true
+    })
+  })
+
+  it('非配对场景的 Backspace 交给浏览器默认行为', () => {
+    expect(editKey(s('ab', 1), { key: 'Backspace' }).changed).toBe(false)
+    expect(editKey(s('ab', 0), { key: 'Backspace' }).changed).toBe(false)
+    expect(editKey(s('ab', 0, 1), { key: 'Backspace' }).changed).toBe(false)
+  })
+})
+
+describe('editKey 键盘通道：文本类快捷键与放行', () => {
+  it('Ctrl/Cmd 加 B/I/U/反引号执行对应包裹', () => {
+    expect(editKey(s('ab', 0, 1), { key: 'b', ctrl: true }).text).toBe('**a**b')
+    expect(editKey(s('ab', 0, 1), { key: 'i', ctrl: true }).text).toBe('*a*b')
+    expect(editKey(s('ab', 0, 1), { key: 'u', ctrl: true }).text).toBe('~~a~~b')
+    expect(editKey(s('ab', 0, 1), { key: '`', ctrl: true }).text).toBe('`a`b')
+    expect(editKey(s('ab', 0, 1), { key: 'b', meta: true }).text).toBe('**a**b')
+  })
+
+  it('Ctrl+点与 Ctrl+Shift+U/O 执行列表命令', () => {
+    expect(editKey(s('a', 1), { key: '.', ctrl: true }).text).toBe('> a')
+    expect(editKey(s('a', 1), { key: 'u', ctrl: true, shift: true }).text).toBe('- a')
+    expect(editKey(s('a', 1), { key: 'o', ctrl: true, shift: true }).text).toBe('1. a')
+  })
+
+  it('UI 类按键一律放行（changed:false）', () => {
+    expect(editKey(s('a', 1), { key: 'F1' }).changed).toBe(false)
+    expect(editKey(s('a', 1), { key: 'Enter', ctrl: true }).changed).toBe(false)
+    expect(editKey(s('a', 1), { key: '\\', ctrl: true }).changed).toBe(false)
+    expect(editKey(s('a', 1), { key: 'z', ctrl: true }).changed).toBe(false)
+    expect(editKey(s('a', 1), { key: 'ArrowLeft' }).changed).toBe(false)
+    expect(editKey(s('a', 1), { key: 'x', alt: true }).changed).toBe(false)
   })
 })

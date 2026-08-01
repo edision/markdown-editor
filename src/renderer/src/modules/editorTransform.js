@@ -199,6 +199,101 @@ const COMMANDS = {
   'insert-image': insertImage
 }
 
+function charInput(state, ch) {
+  const { text, start, end } = state
+  const selected = text.slice(start, end)
+
+  if (selected && ch === '`') return wrapSelection(state, '`', '`', 'code')
+  if (selected && ch === '*') return wrapSelection(state, '*', '*', '斜体文本')
+
+  if (ch === ')' || ch === ']' || ch === '}' || ch === '"' || ch === "'" || ch === '`') {
+    if (start === end && text[start] === ch && (ch === '`' || !text[start - 1] || text[start - 1] !== '\\')) {
+      return result(text, start + 1, start + 1, true)
+    }
+  }
+
+  if (PAIRS[ch]) {
+    if (selected) {
+      const r = wrapSelection(state, ch, PAIRS[ch], '')
+      return result(r.text, start + 1, start + 1 + selected.length, true)
+    }
+    const r = replaceRange(state, start, end, ch + PAIRS[ch], 'end', start, end)
+    return result(r.text, start + 1, start + 1, true)
+  }
+
+  if (ch === '*' && start === end && text[start] === '*') {
+    const r = replaceRange(state, start, end, '****', 'end', start, end)
+    return result(r.text, start + 2, start + 2, true)
+  }
+
+  return result(text, start, end, false)
+}
+
+function enter(state) {
+  const { text, start, end } = state
+  const lineStart = text.lastIndexOf('\n', start - 1) + 1
+  const line = text.slice(lineStart, start)
+  const m = line.match(/^(\s*)([-*+]\s+|>\s*|\d{1,9}[.)]\s+)(.*)$/)
+  if (!m) return result(text, start, end, false)
+
+  const indent = m[1]
+  const marker = m[2]
+  const rest = m[3]
+  const taskRest = rest.match(/^\[[ xX]\]\s+(.*)$/)
+  let next
+  if (taskRest && !taskRest[1]) {
+    next = ''
+  } else if (taskRest) {
+    next = indent + marker + '[ ] '
+  } else if (!rest) {
+    next = /^>\s*$/.test(marker) ? indent + '> ' : ''
+  } else if (/^[-*+]\s+/.test(marker)) {
+    next = indent + marker
+  } else if (/^\d+[.)]\s+/.test(marker)) {
+    next = indent + marker
+  } else {
+    next = indent + '> '
+  }
+
+  const r = replaceRange(state, start, end, '\n' + next, 'end', start, end)
+  return result(r.text, start + 1 + next.length, start + 1 + next.length, true)
+}
+
+function tab(state, shift) {
+  const { text, start, end } = state
+  const multiLine = text.slice(start, end).indexOf('\n') !== -1
+
+  if (!multiLine) {
+    if (shift) {
+      const lineStart = text.lastIndexOf('\n', start - 1) + 1
+      const before = text.slice(lineStart, start)
+      const removed = before.replace(/^( {1,2}|\t)/, '')
+      return replaceRange(state, lineStart, start, removed, 'end', start, start)
+    }
+    return replaceRange(state, start, end, '  ', 'end', start, end)
+  }
+
+  const lineStart = text.lastIndexOf('\n', start - 1) + 1
+  let lineEnd = text.indexOf('\n', end)
+  if (lineEnd === -1) lineEnd = text.length
+  const lines = text.slice(lineStart, lineEnd).split('\n')
+  const next = shift
+    ? lines.map((line) => line.replace(/^( {1,2}|\t)/, ''))
+    : lines.map((line) => (line.trim() ? '  ' + line : line))
+  return replaceRange(state, lineStart, lineEnd, next.join('\n'), 'preserve', start, end)
+}
+
+function backspace(state) {
+  const { text, start, end } = state
+  if (start !== end || start === 0) return result(text, start, end, false)
+  const before = text[start - 1]
+  const after = text[start]
+  if (before && after && PAIRS[before] === after) {
+    return result(text.slice(0, start - 1) + text.slice(start + 1), start - 1, start - 1, true)
+  }
+  return result(text, start, end, false)
+}
+
 // 命令通道：按产品命令词汇调用，异步输入通过 needsInput 两段式声明。
 export function edit(state, id, params = {}) {
   assertState(state)
@@ -215,4 +310,39 @@ export function edit(state, id, params = {}) {
   const fn = COMMANDS[id]
   if (!fn) throw new Error('未知命令：' + id)
   return fn(state, params)
+}
+
+// 键盘通道：接收 DOM 键盘事件字段，只处理文本世界，
+// UI 类按键（模式切换、侧栏、撤销/重做、搜索）一律放行。
+export function editKey(state, keyEvent) {
+  assertState(state)
+  const key = keyEvent.key
+  const mod = keyEvent.ctrl || keyEvent.meta
+  const shift = !!keyEvent.shift
+  const alt = !!keyEvent.alt
+
+  if (mod && !alt && shift) {
+    switch (String(key).toLowerCase()) {
+      case 'u': return linePrefix(state, '- ', true)
+      case 'o': return linePrefix(state, '1. ', true)
+      default: break
+    }
+  }
+
+  if (mod && !alt) {
+    switch (String(key).toLowerCase()) {
+      case 'b': return wrapSelection(state, '**', '**', '加粗文本')
+      case 'i': return wrapSelection(state, '*', '*', '斜体文本')
+      case 'u': return wrapSelection(state, '~~', '~~', '删除线文本')
+      case '`': return wrapSelection(state, '`', '`', 'code')
+      case '.': return linePrefix(state, '> ', true)
+      default: break
+    }
+  }
+
+  if (key === 'Tab') return tab(state, shift)
+  if (key === 'Enter' && !mod) return enter(state)
+  if (key === 'Backspace') return backspace(state)
+  if (typeof key === 'string' && key.length === 1 && !mod && !alt) return charInput(state, key)
+  return result(state.text, state.start, state.end, false)
 }
