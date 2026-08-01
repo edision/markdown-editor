@@ -6,7 +6,8 @@
  * 默认对 HTML 进行转义（安全优先），可通过 options.allowHtml 放行。
  */
 'use strict';
-(function (global) {
+import { Highlight } from './highlight.js'
+
   const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, function (c) { return ESC[c]; });
@@ -392,7 +393,7 @@
           codeLines.push(l);
           i++;
         }
-        const codeHtml = global.Highlight.highlight(codeLines.join('\n'), lang);
+        const codeHtml = Highlight.highlight(codeLines.join('\n'), lang);
         const langAttr = lang ? ' class="code-with-lang" data-lang="' + escapeAttr(lang) + '"' : '';
         out.push('<pre' + langAttr + '><code>' + codeHtml + '</code></pre>');
         continue;
@@ -408,7 +409,7 @@
           break;
         }
         while (codeLines.length && !codeLines[codeLines.length - 1].trim()) codeLines.pop();
-        out.push('<pre><code>' + global.Highlight.highlight(codeLines.join('\n'), 'text') + '</code></pre>');
+        out.push('<pre><code>' + Highlight.highlight(codeLines.join('\n'), 'text') + '</code></pre>');
         continue;
       }
 
@@ -544,9 +545,11 @@
     return { html: out.join('\n'), toc: toc };
   }
 
-  global.Markdown = {
+  const Markdown = {
     parse: parseMarkdown,
     escapeHtml: escapeHtml,
     slugify: slugify
   };
-})(typeof window !== 'undefined' ? window : globalThis);
+
+export { Markdown };
+

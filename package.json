@@ -1,0 +1,26 @@
+{
+  "name": "markdown-studio",
+  "version": "1.0.0",
+  "description": "Markdown Studio - 基于 Electron + Vue 3 的桌面端 Markdown 编辑器",
+  "main": "./out/main/index.js",
+  "author": "Markdown Studio",
+  "license": "MIT",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "smoke": "electron-vite build && cross-env MDSTUDIO_SMOKE=1 electron .",
+    "build:win": "electron-vite build && electron-builder --win",
+    "build:dir": "electron-vite build && electron-builder --dir"
+  },
+  "dependencies": {
+    "vue": "^3.5.40"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.8",
+    "cross-env": "^10.1.0",
+    "electron": "^43.2.0",
+    "electron-builder": "^26.15.7",
+    "electron-vite": "^5.0.0"
+  }
+}

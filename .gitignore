@@ -2,6 +2,7 @@
 node_modules/
 dist/
 build/
+out/
 coverage/
 
 # Python（本地静态服务缓存）

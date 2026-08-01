@@ -733,6 +733,38 @@ kbd {
   .md-body h1, .md-body h2, .md-body h3 { break-after: avoid-page; }
 }
 
+/* ---------- 输入弹窗（替代 window.prompt） ---------- */
+.modal-sm { width: min(420px, calc(100vw - 40px)); }
+.prompt-message {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.5;
+}
+.prompt-input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-soft);
+  color: var(--text);
+  font-size: 13px;
+  outline: none;
+}
+.prompt-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(47, 111, 237, 0.18);
+}
+.modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--border);
+}
+
 /* ---------- 响应式 ---------- */
 @media (max-width: 860px) {
   .brand-name { display: none; }

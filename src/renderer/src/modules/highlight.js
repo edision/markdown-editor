@@ -4,7 +4,6 @@
  *       sql, java, c/cpp, go, rust, yaml
  */
 'use strict';
-(function (global) {
   function esc(s) {
     return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
@@ -279,5 +278,7 @@
     return out;
   }
 
-  global.Highlight = { highlight, normalizeLang };
-})(typeof window !== 'undefined' ? window : globalThis);
+  const Highlight = { highlight, normalizeLang };
+
+export { Highlight };
+

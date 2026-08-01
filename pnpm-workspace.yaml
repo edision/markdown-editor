@@ -1,0 +1,10 @@
+allowBuilds:
+  electron-winstaller: true
+  esbuild: true
+onlyBuiltDependencies:
+  - electron
+  - esbuild
+  - app-builder-bin
+
+overrides:
+  '@electron/get': 5.1.0
