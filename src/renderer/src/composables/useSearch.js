@@ -2,7 +2,7 @@ import { nextTick } from 'vue'
 import { store, dom } from '../store'
 import { pushHistory, syncEditorScrollToPreview } from '../utils'
 import { edit } from '../modules/editorTransform'
-import { readState, writeState, syncEditor } from './editorAdapter'
+import { readState, writeState, syncEditor } from './useEditorAdapter'
 
 function updateSearchInfo() {
   const q = store.search.query

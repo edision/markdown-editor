@@ -7,7 +7,7 @@ import {
   syncEditor,
   insertBase64Image,
   handleKeydown as editorKeydown
-} from './editorAdapter'
+} from './useEditorAdapter'
 
 // ---------------- 撤销 / 重做 ----------------
 
