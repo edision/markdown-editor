@@ -39,6 +39,13 @@ Makefile 提供等价目标（`make dev`、`make smoke`、`make clean` 等）。
 - 渲染进程内可用 `@` 别名指向 `src/renderer/src`。
 - 项目未配置 ESLint/Prettier，改动时保持与现有代码一致的风格。
 
+## 文档同步约定
+
+- 每个源码目录（`src/`、`src/main/`、`src/preload/`、`src/renderer/`、`src/renderer/src/` 及其子目录）均维护 `README.md`，供 AI Agent 与贡献者快速理解模块职责、数据流与维护约定。
+- 源码发生变更时，必须同步更新所在目录 `README.md` 中对应的描述：新增/删除/重命名文件、修改职责或接口、调整数据流与关键契约、变更冒烟测试依赖的 DOM id 等，都要反映到文档中。
+- 目录结构发生变化时，还需同步维护仓库根 `README.md` 的项目结构图。
+- README 与实现保持一致是提交的一部分；PR 中应包含受影响的 README 更新。
+
 ## 测试指南
 
 - 单元测试使用 vitest：`pnpm test`（测试文件与被测模块同目录，命名 `*.test.js`，如 `modules/editorTransform.test.js`）。
