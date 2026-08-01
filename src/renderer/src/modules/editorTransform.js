@@ -179,6 +179,28 @@ function insertLinkedImage(state, params) {
   return insert(state, '![' + params.alt + '](' + params.url + ')')
 }
 
+function replaceNext(state, params) {
+  const { text, start, end } = state
+  const selected = text.slice(start, end)
+  const match = params.caseSensitive
+    ? selected === params.query
+    : selected.toLowerCase() === String(params.query).toLowerCase()
+  if (!match) {
+    const r = result(text, start, end, false)
+    r.reason = 'no-match'
+    return r
+  }
+  return replaceRange(state, start, end, params.replaceText, 'select', start, end)
+}
+
+function replaceAll(state, params) {
+  const flags = params.caseSensitive ? 'g' : 'gi'
+  const re = new RegExp(escapeRegExp(params.query), flags)
+  const newText = state.text.replace(re, params.replaceText)
+  // 原行为：替换后光标落在文本末尾，无匹配时也按“已处理”返回
+  return result(newText, newText.length, newText.length, true)
+}
+
 const COMMANDS = {
   h1: (state) => setHeading(state, 1),
   h2: (state) => setHeading(state, 2),
@@ -196,7 +218,9 @@ const COMMANDS = {
   'code-block': codeBlock,
   link: link,
   image: insertLinkedImage,
-  'insert-image': insertImage
+  'insert-image': insertImage,
+  'replace-next': replaceNext,
+  'replace-all': replaceAll
 }
 
 function charInput(state, ch) {

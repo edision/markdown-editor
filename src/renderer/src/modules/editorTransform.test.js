@@ -302,3 +302,50 @@ describe('editKey 键盘通道：文本类快捷键与放行', () => {
     expect(editKey(s('a', 1), { key: 'x', alt: true }).changed).toBe(false)
   })
 })
+
+describe('edit 命令通道：替换', () => {
+  it('replace-next 命中选中文本时替换并选中替换结果', () => {
+    expect(edit(s('aab', 1, 2), 'replace-next', { query: 'a', replaceText: 'X' })).toEqual({
+      text: 'aXb',
+      start: 1,
+      end: 2,
+      changed: true
+    })
+  })
+
+  it('replace-next 按大小写旗标匹配', () => {
+    expect(edit(s('aAb', 1, 2), 'replace-next', { query: 'a', replaceText: 'X', caseSensitive: false }).text).toBe('aXb')
+    expect(edit(s('aAb', 1, 2), 'replace-next', { query: 'a', replaceText: 'X', caseSensitive: true }).changed).toBe(false)
+  })
+
+  it('replace-next 未命中时返回 reason 且不改文本', () => {
+    const r = edit(s('ab', 0, 1), 'replace-next', { query: 'z', replaceText: 'X' })
+    expect(r.changed).toBe(false)
+    expect(r.reason).toBe('no-match')
+    expect(r.text).toBe('ab')
+  })
+
+  it('replace-all 替换全部匹配并把光标移到末尾', () => {
+    expect(edit(s('aaab', 0), 'replace-all', { query: 'a', replaceText: 'X' })).toEqual({
+      text: 'XXXb',
+      start: 4,
+      end: 4,
+      changed: true
+    })
+  })
+
+  it('replace-all 忽略大小写并按旗标区分', () => {
+    expect(edit(s('aAb', 0), 'replace-all', { query: 'a', replaceText: 'X', caseSensitive: false }).text).toBe('XXb')
+    expect(edit(s('aAb', 0), 'replace-all', { query: 'a', replaceText: 'X', caseSensitive: true }).text).toBe('XAb')
+  })
+
+  it('replace-all 对正则元字符按字面处理', () => {
+    expect(edit(s('a.b', 0), 'replace-all', { query: '.', replaceText: 'X' }).text).toBe('aXb')
+  })
+
+  it('replace-all 无匹配时保持原行为（仍标记已处理）', () => {
+    const r = edit(s('ab', 0), 'replace-all', { query: 'z', replaceText: 'X' })
+    expect(r.changed).toBe(true)
+    expect(r.text).toBe('ab')
+  })
+})
