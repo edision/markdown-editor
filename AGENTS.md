@@ -1,0 +1,53 @@
+# Repository Guidelines
+
+Markdown Studio 是基于 Electron + Vue 3 + electron-vite 的桌面端 Markdown 编辑器，使用 pnpm 管理依赖。本文件为贡献者指南。
+
+## 项目结构与模块组织
+
+```
+src/
+├── main/       # Electron 主进程：窗口、菜单、IPC、系统文件对话框
+├── preload/    # contextBridge 白名单 API，安全暴露文件系统能力
+└── renderer/   # Vue 3 渲染进程
+    └── src/
+        ├── components/   # Vue 组件（PascalCase，如 TopBar.vue）
+        ├── composables/  # 复用逻辑（useXxx，如 useDocuments.js）
+        ├── modules/      # 纯 JS 模块（markdown.js、highlight.js）
+        └── styles/       # 全局样式
+```
+
+构建产物输出到 `out/`，Windows 安装包输出到 `dist/`。
+
+## 构建、测试与开发命令
+
+- `pnpm install` — 安装依赖（需要 Node.js 20+、pnpm 10+）
+- `pnpm dev` — 开发模式：渲染进程热更新并启动 Electron 窗口
+- `pnpm build` — 构建 main / preload / renderer 到 `out/`
+- `pnpm start` — 预览构建产物
+- `pnpm smoke` — 构建后运行自动化冒烟测试并自动退出
+- `pnpm build:win` / `pnpm build:dir` — 打包 NSIS 安装包 / 生成免安装目录
+
+Makefile 提供等价目标（`make dev`、`make smoke`、`make clean` 等）。
+
+## 代码风格与命名约定
+
+- 2 空格缩进，字符串使用单引号。
+- 主进程与 preload 使用 CommonJS（`require`），渲染进程使用 ES Modules（`import`）。
+- Vue 组件文件用 PascalCase（如 `TopBar.vue`）；composables 用 `use` 前缀（如 `useTheme.js`）；纯逻辑模块用小写驼峰（如 `markdown.js`）。
+- 渲染进程内可用 `@` 别名指向 `src/renderer/src`。
+- 项目未配置 ESLint/Prettier，改动时保持与现有代码一致的风格。
+
+## 测试指南
+
+- 项目暂无单元测试框架，唯一自动化检查是冒烟测试：`pnpm smoke`（以 `MDSTUDIO_SMOKE=1` 启动应用并自动退出）。
+- 提交前至少运行一次 `pnpm smoke`；涉及打包配置的改动需运行 `pnpm build:dir` 验证。
+
+## 提交与 Pull Request 指南
+
+- Commit message 遵循 Conventional Commits 规范，描述使用中文，如 `feat: 新增导出 PDF 功能`。常用类型：`feat`、`fix`、`chore`、`docs`、`refactor`、`build`、`test`。
+- PR 需包含：改动背景与方案说明、关联的 issue 编号（如有）、UI 改动附前后截图、冒烟测试验证结果。
+
+## 安全注意事项
+
+- 渲染进程启用 `contextIsolation` 与 `sandbox`，禁用 `nodeIntegration`；文件系统能力只能通过 preload 白名单 API 访问。
+- 预览默认转义原始 HTML，防止脚本执行；所有内容仅在本机处理，不得引入外部数据上报。
