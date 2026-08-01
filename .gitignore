@@ -1,0 +1,31 @@
+# 依赖与构建产物
+node_modules/
+dist/
+build/
+coverage/
+
+# Python（本地静态服务缓存）
+__pycache__/
+*.py[cod]
+.venv/
+
+# 无头浏览器测试残留（Chrome user-data-dir）
+.chrome-*/
+chrome-*.log
+
+# 临时文件与截图
+*.tmp
+*.log
+*.swp
+shot*.png
+screenshot*.png
+
+# 编辑器 / IDE
+.vscode/
+.idea/
+*.code-workspace
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini

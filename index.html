@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Markdown Studio</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- 顶部：品牌 + 标签页 + 文件操作 -->
+    <header id="topbar">
+      <div class="brand">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+        </svg>
+        <span class="brand-name">Markdown Studio</span>
+      </div>
+
+      <nav id="tabs" role="tablist" aria-label="打开的文档"></nav>
+
+      <div class="top-actions">
+        <button id="btn-new" class="btn" title="新建文档 (Ctrl+N)">新建</button>
+        <button id="btn-open" class="btn" title="打开文件 (Ctrl+O)">打开</button>
+        <button id="btn-save" class="btn btn-primary" title="保存 (Ctrl+S)">保存</button>
+        <span class="sep"></span>
+        <button id="btn-export" class="btn" title="导出 HTML">导出</button>
+        <button id="btn-print" class="btn" title="打印 / 导出 PDF (Ctrl+Shift+P)">打印</button>
+        <span class="sep"></span>
+        <button id="btn-outline" class="btn icon-btn" title="大纲面板" aria-label="大纲面板">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+        </button>
+        <button id="btn-theme" class="btn icon-btn" title="切换主题" aria-label="切换主题">
+          <svg id="icon-theme" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        </button>
+        <button id="btn-help" class="btn icon-btn" title="快捷键帮助 (F1)" aria-label="快捷键帮助">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 格式工具栏 -->
+    <div id="formatbar" aria-label="格式工具栏">
+      <div class="group">
+        <button class="btn sm" data-cmd="h1" title="一级标题">H1</button>
+        <button class="btn sm" data-cmd="h2" title="二级标题">H2</button>
+        <button class="btn sm" data-cmd="h3" title="三级标题">H3</button>
+      </div>
+      <div class="group">
+        <button class="btn sm" data-cmd="bold" title="加粗 (Ctrl+B)"><strong>B</strong></button>
+        <button class="btn sm" data-cmd="italic" title="斜体 (Ctrl+I)"><em>I</em></button>
+        <button class="btn sm" data-cmd="strike" title="删除线 (Ctrl+U)"><s>S</s></button>
+        <button class="btn sm" data-cmd="inline-code" title="行内代码 (Ctrl+`)">&lt;/&gt;</button>
+      </div>
+      <div class="group">
+        <button class="btn sm" data-cmd="quote" title="引用 (Ctrl+.)">引用</button>
+        <button class="btn sm" data-cmd="ul" title="无序列表 (Ctrl+Shift+U)">• 列表</button>
+        <button class="btn sm" data-cmd="ol" title="有序列表 (Ctrl+Shift+O)">1. 列表</button>
+        <button class="btn sm" data-cmd="task" title="任务列表">☑ 任务</button>
+      </div>
+      <div class="group">
+        <button class="btn sm" data-cmd="code-block" title="代码块 (Ctrl+Shift+K)">{ }</button>
+        <button class="btn sm" data-cmd="link" title="链接 (Ctrl+K)">链接</button>
+        <button class="btn sm" data-cmd="image" title="图片 (Ctrl+Shift+I)">图片</button>
+        <button class="btn sm" data-cmd="table" title="插入表格">表格</button>
+        <button class="btn sm" data-cmd="hr" title="分割线">— 线</button>
+      </div>
+      <div class="group grow"></div>
+      <div class="group">
+        <button class="btn sm icon-btn" data-cmd="undo" title="撤销 (Ctrl+Z)" aria-label="撤销">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+        </button>
+        <button class="btn sm icon-btn" data-cmd="redo" title="重做 (Ctrl+Y)" aria-label="重做">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+        </button>
+        <button id="btn-search" class="btn sm icon-btn" data-cmd="search" title="查找替换 (Ctrl+F)" aria-label="查找替换">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        </button>
+      </div>
+      <!-- 视图切换 -->
+      <div class="view-switch" role="group" aria-label="视图模式">
+        <button class="mode-btn" data-mode="editor" title="仅编辑">编辑</button>
+        <button class="mode-btn active" data-mode="split" title="分屏">分屏</button>
+        <button class="mode-btn" data-mode="preview" title="仅预览">预览</button>
+      </div>
+    </div>
+
+    <!-- 主工作区 -->
+    <div id="workspace">
+      <aside id="sidebar">
+        <div class="sidebar-tabs">
+          <button class="side-tab active" data-side="outline">大纲</button>
+          <button class="side-tab" data-side="files">文档</button>
+        </div>
+        <div id="side-outline" class="side-panel active">
+          <div class="outline-empty">暂无标题</div>
+          <nav id="outline-list"></nav>
+        </div>
+        <div id="side-files" class="side-panel">
+          <ul id="recent-list"></ul>
+        </div>
+      </aside>
+
+      <div id="editor-pane">
+        <textarea id="editor" spellcheck="false" autocomplete="off" autocapitalize="off"
+          placeholder="开始输入 Markdown 内容…&#10;&#10;提示：Ctrl+B 加粗，Ctrl+K 插入链接，F1 查看全部快捷键"></textarea>
+      </div>
+
+      <div id="divider" title="拖动调整分栏宽度"></div>
+
+      <div id="preview-pane">
+        <div id="preview-scroll">
+          <article id="preview" class="md-body"></article>
+        </div>
+      </div>
+    </div>
+
+    <!-- 状态栏 -->
+    <footer id="statusbar">
+      <span id="save-status" class="status-item">已自动保存</span>
+      <span class="status-item" id="cursor-pos">Ln 1, Col 1</span>
+      <span class="spacer"></span>
+      <span class="status-item" id="stat-chars">0 字符</span>
+      <span class="status-item" id="stat-words">0 词</span>
+      <span class="status-item" id="stat-lines">0 行</span>
+      <span class="status-item" id="stat-read">0 分钟</span>
+    </footer>
+  </div>
+
+  <!-- 查找替换面板 -->
+  <div id="search-panel" hidden>
+    <div class="search-row">
+      <input id="search-input" type="text" placeholder="查找…" autocomplete="off">
+      <button id="search-prev" class="btn sm" title="上一个 (Shift+Enter)">↑</button>
+      <button id="search-next" class="btn sm" title="下一个 (Enter)">↓</button>
+      <button id="search-close" class="btn sm icon-btn" title="关闭 (Esc)" aria-label="关闭">×</button>
+    </div>
+    <div class="search-row">
+      <input id="replace-input" type="text" placeholder="替换为…" autocomplete="off">
+      <button id="replace-one" class="btn sm">替换</button>
+      <button id="replace-all" class="btn sm">全部</button>
+    </div>
+    <div id="search-info" class="search-info"></div>
+  </div>
+
+  <!-- 帮助弹窗 -->
+  <div id="help-modal" class="modal-mask" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <h2>快捷键</h2>
+        <button id="help-close" class="btn sm icon-btn" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <table class="help-table">
+          <tbody>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>B</kbd></td><td>加粗</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>I</kbd></td><td>斜体</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>U</kbd></td><td>删除线</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td><td>插入链接</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>I</kbd></td><td>插入图片</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>K</kbd></td><td>代码块</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>`</kbd></td><td>行内代码</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>U</kbd></td><td>无序列表</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd></td><td>有序列表</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>.</kbd></td><td>引用</td></tr>
+            <tr><td><kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd></td><td>缩进 / 反缩进</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd></td><td>新建文档</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>O</kbd></td><td>打开文件</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>S</kbd></td><td>保存</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>打印 / 导出 PDF</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd></td><td>查找替换</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>Enter</kbd></td><td>切换视图模式</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>\</kbd></td><td>切换大纲面板</td></tr>
+            <tr><td><kbd>F1</kbd></td><td>此帮助</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <input type="file" id="file-input" accept=".md,.markdown,.mdown,.mkd,.txt,text/markdown" multiple hidden>
+  <a id="download-link" hidden></a>
+
+  <script src="js/highlight.js"></script>
+  <script src="js/parser.js"></script>
+  <script src="js/editor.js"></script>
+</body>
+</html>
