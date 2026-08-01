@@ -1,12 +1,12 @@
 import { store, dom, editorState } from '../store'
 import { renderPreview } from './usePreview'
 import { snapshot, setSaveStatus, uid, updateStats } from '../utils'
+import { hasUnsaved, removeDocument } from '../modules/documentModel'
 
 const LS_KEY = 'mdstudio:session'
 
 function syncUnsaved() {
-  const has = store.docs.some((d) => d.unsaved)
-  if (window.api && window.api.setUnsaved) window.api.setUnsaved(has)
+  if (window.api && window.api.setUnsaved) window.api.setUnsaved(hasUnsaved(store.docs))
 }
 
 function scheduleAutosave() {
@@ -54,13 +54,15 @@ function closeDoc(id) {
   if (doc.unsaved) {
     if (!window.confirm('「' + doc.name + '」有未保存的修改，确定关闭吗？')) return
   }
-  store.docs.splice(idx, 1)
-  if (store.activeId === id) {
-    const next = store.docs[Math.min(idx, store.docs.length - 1)]
+  const wasActive = store.activeId === id
+  const result = removeDocument(store.docs, store.activeId, id)
+  store.docs = result.docs
+  store.activeId = result.activeId
+  if (wasActive) {
+    const next = store.docs.find((d) => d.id === result.activeId) || null
     if (next) {
       switchDoc(next.id)
     } else {
-      store.activeId = null
       if (dom.editor) dom.editor.value = ''
       store.previewHtml = ''
       store.toc = []
@@ -68,6 +70,7 @@ function closeDoc(id) {
     }
   }
   saveSession()
+  syncUnsaved()
 }
 
 function newDoc() {
