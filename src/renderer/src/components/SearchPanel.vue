@@ -32,7 +32,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { store, dom } from '../store'
 import {
   findInEditor,
@@ -47,6 +47,14 @@ const searchInputEl = ref(null)
 onMounted(() => {
   dom.searchInput = searchInputEl.value
 })
+
+// 预览重渲染后重新应用搜索高亮（由预览输出驱动，而非渲染管线内部调用）
+watch(
+  () => store.previewHtml,
+  () => {
+    if (store.searchOpen) reapplySearchHighlight()
+  }
+)
 
 function onQueryKeydown(e) {
   if (e.key === 'Enter') {
