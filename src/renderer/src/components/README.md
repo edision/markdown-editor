@@ -20,3 +20,10 @@
 
 - 冒烟测试通过固定 DOM id（如 `#editor`、`#preview`、`#btn-new`、`#btn-theme`、`#tabs`）定位元素，重命名需同步更新 `src/main/index.js` 的冒烟脚本。
 - 样式由 `styles/style.css` 中的 id/类选择器控制；新增组件时优先复用现有 `.btn`、`.modal` 等类。
+
+## 测试
+
+- 每个组件同目录配有 `*.test.js`（vitest + `@vue/test-utils` + jsdom），覆盖挂载渲染、事件分发与 store 联动。
+- 组件测试通过 `mount` 挂载真实组件树；依赖 composables 的组件测试会用 `vi.mock` 隔离外部副作用（如文件系统、主题、编辑器命令）。
+- `App.vue` 的集成测试挂载完整应用树（`attachTo: document.body`），覆盖菜单动作分发、全局键盘/拖放/卸载事件与分栏拖拽。
+- 运行 `pnpm test` 执行全部单元测试；覆盖率统计与 90% 阈值配置见根目录 `vitest.config.mjs`。

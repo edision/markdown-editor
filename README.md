@@ -60,12 +60,14 @@ pnpm dev
 │           ├── App.vue       # 应用外壳与全局事件编排
 │           ├── components/   # TopBar / FormatBar / EditorPane / PreviewPane / Sidebar / StatusBar / SearchPanel / HelpModal / PromptModal
 │           ├── composables/  # useDocuments / useEditor / usePreview / useSearch / useTheme / useFileSystem / usePrompt
-│           ├── modules/      # markdown.js（GFM 解析器）、highlight.js（语法高亮）
+│           ├── modules/      # markdown.js（GFM 解析器）、highlight.js（语法高亮）、editorTransform.js（编辑变换）、documentModel.js（文档集合）
 │           └── styles/       # 全局样式（UI + 预览主题）
 ├── electron.vite.config.mjs  # electron-vite 构建配置
 ├── electron-builder.yml      # Windows 打包配置
 └── package.json
 ```
+
+单元测试与被测源码同目录存放（`*.test.js`），覆盖渲染进程全部源码；覆盖率统计与 90% 全局阈值见 `vitest.config.mjs`，运行 `pnpm test` 校验。
 
 ## 安全说明
 

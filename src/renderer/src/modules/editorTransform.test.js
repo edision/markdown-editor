@@ -224,6 +224,18 @@ describe('editKey 键盘通道：Enter 续行', () => {
     expect(r.start).toBe(3)
   })
 
+  it('空任务项回车退出列表', () => {
+    const r = editKey(s('- [ ] ', 6), { key: 'Enter' })
+    expect(r.text).toBe('- [ ] \n')
+    expect(r.start).toBe(7)
+  })
+
+  it('有序列表项回车延续编号', () => {
+    const r = editKey(s('1. 项', 4), { key: 'Enter' })
+    expect(r.text).toBe('1. 项\n1. ')
+    expect(r.start).toBe(8)
+  })
+
   it('引用行延续', () => {
     expect(editKey(s('> 引用', 4), { key: 'Enter' }).text).toBe('> 引用\n> ')
   })
@@ -298,6 +310,7 @@ describe('editKey 键盘通道：文本类快捷键与放行', () => {
     expect(editKey(s('a', 1), { key: 'Enter', ctrl: true }).changed).toBe(false)
     expect(editKey(s('a', 1), { key: '\\', ctrl: true }).changed).toBe(false)
     expect(editKey(s('a', 1), { key: 'z', ctrl: true }).changed).toBe(false)
+    expect(editKey(s('a', 1), { key: 'x', ctrl: true, shift: true }).changed).toBe(false)
     expect(editKey(s('a', 1), { key: 'ArrowLeft' }).changed).toBe(false)
     expect(editKey(s('a', 1), { key: 'x', alt: true }).changed).toBe(false)
   })

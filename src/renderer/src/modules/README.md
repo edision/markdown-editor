@@ -21,3 +21,5 @@
 ## 修改建议
 
 涉及解析/变换逻辑时，先在对应 `*.test.js` 中补充用例再改实现（参见 `editorTransform.test.js` 的覆盖模式）。
+
+四个模块均有完整测试：`editorTransform.test.js`、`documentModel.test.js` 覆盖全部命令/键盘通道与文档集合操作；`markdown.test.js` 覆盖标题、列表、表格、代码块、引用、脚注、行内语法与 HTML 安全策略；`highlight.test.js` 覆盖全部支持语言的关键模式与别名归一化。

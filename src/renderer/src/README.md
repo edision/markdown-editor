@@ -23,3 +23,9 @@ Vue 3 应用核心。整体结构：`store` 持有全局状态，`components` �
 - 组件 PascalCase（`TopBar.vue`），composable `useXxx`（`useDocuments.js`），纯模块小写驼峰（`markdown.js`）。
 - 新业务逻辑优先放 composables；纯计算优先放 modules 并配 `*.test.js`。
 - 冒烟测试依赖的 DOM id 不要随意改动（见 `main/index.js` 的 `MDSTUDIO_SMOKE` 检查项）。
+
+## 测试
+
+- 单元测试使用 vitest（`pnpm test`），环境为 jsdom（`vitest.config.mjs`），组件测试基于 `@vue/test-utils`。
+- 测试文件与被测文件同目录、命名 `*.test.js`，覆盖 `modules`、`composables`、`components`、`utils.js`、`store.js` 与 `App.vue`。
+- 覆盖率由 `vitest.config.mjs` 统一统计（`src/**/*.{js,vue}`），全局阈值：Statements/Branches/Functions/Lines 均不低于 90%。

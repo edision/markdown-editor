@@ -20,3 +20,9 @@
 组件 → composables → modules（纯逻辑）/ `window.api`（系统能力）/ `store.js`（状态）。
 
 `useEditor.js` 只保留 UI 级快捷键，文本变换统一委托给 `useEditorAdapter.js` → `editorTransform.js`，避免 DOM 逻辑渗入纯模块。
+
+## 测试
+
+- 每个 composable 同目录配有 `*.test.js`，覆盖正常路径、取消/失败路径与边界分支。
+- 测试通过 `vi.mock` 隔离模块外部依赖（Electron API、文件选择器、定时器、其他 composables），DOM 交互使用 jsdom 环境。
+- 共享单例 `store` 在 `beforeEach` 中重置，避免用例间状态泄漏。
